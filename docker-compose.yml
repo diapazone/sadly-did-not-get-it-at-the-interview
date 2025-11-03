@@ -1,0 +1,32 @@
+services:
+  api:
+    build: .
+    container_name: mock_api
+    ports:
+      - "8000:8000"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+      start_period: 5s
+    networks:
+      - app_net
+
+  tests:
+    build: .
+    container_name: test_runner
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      - API_URL=http://api:8000
+      - PYTHONPATH=/sadly_did_not_get_it_at_the_interview
+    command: ["pytest", "-n", "auto", "-v"]
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
